@@ -11,8 +11,6 @@ metadata:
 
 A drawing pad opens in the chat, the user draws on it, and you build what they drew.
 
-What they typed with the command, if anything: $ARGUMENTS
-
 ## Open the pad
 
 Call the tool named `show_widget` (for example `mcp__visualize__show_widget`, loaded or deferred) once, with the title `draw`. Its `widget_code` is the code block under "The pad", copied character for character. The pad is finished, so call `read_me` first only if `show_widget` refuses without it. Write nothing before the pad.

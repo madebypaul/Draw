@@ -12,15 +12,8 @@ Draw is a clean, simple drawing pad built into your Claude chat. Type `/draw` to
 
 ## Requirements
 
-Draw runs in the Claude desktop app. There is nothing else to set up.
+Draw runs in the Claude desktop app and needs nothing else.
 
 ## Privacy
 
 Draw has no server and collects no data.
-
-## Install
-
-```
-claude plugin marketplace add madebypaul/draw
-claude plugin install draw@draw
-```
