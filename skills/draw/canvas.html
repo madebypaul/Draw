@@ -344,6 +344,7 @@ let shown = [];
 
 function render(again) {
   const ratio = devicePixelRatio || 1, w = innerWidth, h = innerHeight, { x, y, zoom } = view, colors = theme();
+  if (!w || !h) return;  // a hidden page can have no size, and is drawn when it gets one
   const now = [shifted || marks, theirs, x, y, zoom, ratio, w, h, colors.paper];
   if (again === true || now.some((part, i) => part !== shown[i])) {
     shown = now;
@@ -711,8 +712,12 @@ function look(next) {
 
 const closer = by => { write(); zoomAt([innerWidth / 2, innerHeight / 2], by); look(view); };
 
-// Shows a part of the canvas, above the tools.
-function goTo([a, b, c, d]) {
+// Shows a part of the canvas, above the tools. A page with no size does it when it gets one.
+let later = null;
+function goTo(area) {
+  later = innerWidth && innerHeight ? null : area;
+  if (later) return;
+  const [a, b, c, d] = area;
   const low = $('bar').offsetHeight + 40, zoom = Math.max(.2, Math.min(1, innerWidth * .92 / (c - a), (innerHeight - low - 30) / (d - b)));
   look({ zoom, x: innerWidth / 2 - (a + c) / 2 * zoom, y: (innerHeight - low) / 2 - (b + d) / 2 * zoom });
 }
@@ -1459,7 +1464,7 @@ const alive = new EventSource('alive');  // Claude stops waiting when this break
 alive.onopen = send;
 alive.onmessage = e => join(JSON.parse(e.data)).catch(() => fetch('refused', { method: 'POST', body: '-' }));
 
-addEventListener('resize', () => { render(); settle(); });
+addEventListener('resize', () => { if (later) goTo(later); render(); settle(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render(true));
 new ResizeObserver(() => document.documentElement.style.setProperty('--high', $('bar').offsetHeight + 'px')).observe($('bar'));
 pick(tool);
