@@ -1,24 +1,22 @@
 # draw
 
-A Claude Code skill that turns your sketch into the real thing. It opens a blank canvas, you draw what you want and press Done, and Claude builds it.
+A Claude Code skill that turns your sketch into the real thing. A drawing pad opens right in the chat, you draw what you want and press Send, and Claude builds it.
 
-![A sketch of a tip calculator next to the working one Claude built from it](images/example.png)
+![The drawing pad with a sketch of a tip calculator, next to the working one Claude built from it](images/example.png)
 
 ## Install
-
-Requires Python 3. Chrome, Edge, Chromium or Brave is needed to put the result on the canvas.
 
 ```
 claude plugin marketplace add madebypaul/draw
 claude plugin install draw@draw
 ```
 
-Start a new session and type `/draw`, or just say "draw".
+Start a new session in the Claude desktop app and type `/draw`, or just say "draw".
 
 ## Notes
 
-- Say "look" at any time and Claude sees the drawing so far.
+- No website, no server and nothing to set up. The pad is part of the chat.
+- Send puts the drawing in your message box. Claude sees it when you send the message.
+- Done puts the pen away so you can just look.
 - Paste a screenshot and draw on it to show what should change.
-- Claude puts the result on the canvas. Mark it up and press Done to change it.
-- Save keeps a drawing in your Pictures folder. Open it again to carry on.
-- The canvas runs on your computer. Drawing uses no tokens until you press Done or ask Claude to look.
+- The pad needs the Claude desktop app. A terminal cannot show it.
