@@ -2,8 +2,6 @@
 
 Draw is a clean, simple drawing pad built into your Claude chat. Type `/draw` to open it and sketch freely with pens, shapes and text in any color.
 
-![The drawing pad with a sailboat drawn on it](images/example.png)
-
 ## Features
 
 - Pen, highlighter and eraser
