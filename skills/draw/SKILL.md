@@ -53,12 +53,14 @@ Look at the result once, compare it with the sketch and fix what does not match.
 
 ```html
 <style>
-#pad{max-width:760px;margin:auto;padding:1px;overflow:hidden;border-radius:16px;background:#8888;accent-color:#c15f3c}
+#pad{position:relative;max-width:760px;margin:auto;padding:1px;overflow:hidden;border-radius:16px;background:#8888;accent-color:#c15f3c}
 #art{display:block;width:100%;touch-action:none;cursor:crosshair;background:var(--surface-1);mask:radial-gradient(#0000 1px,#000 0) 0 0/24px 24px}
-#bar{position:relative;display:flex;align-items:center;width:max-content;margin:-60px auto 14px;padding:5px;border:1px solid #8884;border-radius:16px;background:var(--surface-1)}
-#bar button{all:unset;padding:0 7px;font-size:14px;line-height:34px;border-radius:10px}
-#bar .ti{font:19px/34px tabler-icons}
+#bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:1px;padding:5px;background:var(--surface-1)}
+@media(min-width:640px){#bar{position:absolute;inset:auto 0 14px;width:max-content;max-width:calc(100% - 40px);margin:auto;border:1px solid #8884;border-radius:16px}}
+#bar button{all:unset;border:0!important;padding:0 7px!important;font-size:14px;line-height:34px;border-radius:10px}
+#bar .ti{font:19px/34px tabler-icons!important}
 #bar input{width:50px}
+#bar #Words{padding:0 6px!important}
 #bar #Color{all:unset;width:22px;height:22px}
 ::-webkit-color-swatch{border:0;border-radius:9px}
 [inert]~* :nth-last-child(n+3){display:none}
