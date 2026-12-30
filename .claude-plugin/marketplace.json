@@ -1,0 +1,12 @@
+{
+  "name": "draw",
+  "description": "Claude Code skills by madebypaul.",
+  "owner": { "name": "madebypaul", "url": "https://github.com/madebypaul" },
+  "plugins": [
+    {
+      "name": "draw",
+      "source": "./",
+      "description": "Sketch it and Claude builds it"
+    }
+  ]
+}

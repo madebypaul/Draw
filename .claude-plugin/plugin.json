@@ -1,0 +1,9 @@
+{
+  "name": "draw",
+  "version": "1.0.0",
+  "description": "Sketch it and Claude builds it",
+  "author": { "name": "madebypaul", "url": "https://github.com/madebypaul" },
+  "homepage": "https://github.com/madebypaul/draw",
+  "repository": "https://github.com/madebypaul/draw",
+  "license": "MIT"
+}
