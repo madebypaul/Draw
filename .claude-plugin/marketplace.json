@@ -6,7 +6,7 @@
     {
       "name": "draw",
       "source": "./",
-      "description": "A drawing pad that opens right in your Claude chat"
+      "description": "A clean, simple drawing pad built into your Claude chat"
     }
   ]
 }

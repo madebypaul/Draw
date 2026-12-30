@@ -1,6 +1,6 @@
 ---
 name: draw
-description: A drawing pad that opens right in your Claude chat
+description: A clean, simple drawing pad built into your Claude chat
 when_to_use: The user says just "draw", or wants to sketch, draw or wireframe something themselves for Claude to see or build. Not for asking Claude to make a picture, chart or diagram.
 model: haiku
 effort: low
