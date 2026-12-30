@@ -17,6 +17,6 @@ Start a new session in the Claude desktop app and type `/draw`, or just say "dra
 
 - No website, no server and nothing to set up. The pad is part of the chat.
 - Send puts the drawing in your message box. Claude sees it when you send the message.
+- To add words, type them in the Text box, then tap the paper.
 - Done puts the pen away so you can just look.
-- Paste a screenshot and draw on it to show what should change.
 - The pad needs the Claude desktop app. A terminal cannot show it.

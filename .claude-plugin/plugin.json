@@ -1,6 +1,6 @@
 {
   "name": "draw",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Sketch it and Claude builds it",
   "author": { "name": "madebypaul", "url": "https://github.com/madebypaul" },
   "homepage": "https://github.com/madebypaul/draw",
