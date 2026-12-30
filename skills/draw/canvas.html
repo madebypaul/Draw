@@ -158,6 +158,7 @@ const PRINT = {
 };
 const LINES = [3, 7, 15], MARKERS = [12, 22, 40], TEXTS = [20, 32, 56], RUBBERS = [6, 14, 36];
 const SIZE = 20, LEADING = 1.4, REACH = 10;
+const MAC = /^(Mac|iP)/.test(navigator.platform);
 
 const stored = (name, or) => { try { return JSON.parse(sessionStorage[name]) ?? or; } catch { return or; } };
 let marks = stored('marks', []), view = stored('view', { x: 0, y: 0, zoom: 1 });  // both survive a refresh
@@ -405,7 +406,7 @@ function show(next) {
   marks = next;
   selected = selected.filter(m => marks.includes(m));
   if (label?.old) shifted = marks.filter(m => m !== label.old);
-  try { sessionStorage.marks = JSON.stringify(marks); } catch {}
+  try { sessionStorage.marks = JSON.stringify(marks); } catch { delete sessionStorage.marks; }  // too big: the script has them
   render();
   unsent = true;
   send();
@@ -738,13 +739,20 @@ const spot = e => at(e).map(n => Math.round(n * 10) / 10);
 const fingers = new Map();
 let start = null, held = null, using = null;     // where a drag began, what is dragging, and with which tool
 let stylus = false, typing = false, tidied = false, holding, stepped = 0, rubbing = null;
-let space = false, panning = null, pinching = false, mouse = null;
+let space = false, panning = null, panned = -1e3, pinching = false, mouse = null;
 
 paper.addEventListener('pointerdown', e => {
   const touch = e.pointerType === 'touch', rubber = e.button === 5;
   if (start && held.type === 'pen' && touch) return;   // the hand resting on the screen
   typing = !!label;
-  if (e.pointerType === 'pen') stylus = true;
+  if (e.pointerType === 'pen') {
+    stylus = true;
+    if (fingers.size) {   // the hand was there first: it was only resting
+      fingers.clear();
+      pinching = false;
+      cancel();
+    }
+  }
   if (touch) {
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (fingers.size === 2) {   // two fingers move the paper, they do not draw
@@ -761,7 +769,7 @@ paper.addEventListener('pointerdown', e => {
     panning = [e.clientX, e.clientY];
     return paper.setPointerCapture(e.pointerId);
   }
-  if (e.button && !rubber) return;
+  if ((e.button && !rubber) || (MAC && e.ctrlKey)) return;   // there, Ctrl+click opens the menu
   if (label) return write();
   using = rubber ? 'eraser' : tool;
   if (using === 'text') return;
@@ -810,6 +818,7 @@ function move(e) {
     if (tool === 'select' && !space) cursor(ending(at(e)) >= 0 ? 'end' : corner(at(e)) ? 'corner' : hit(at(e)) ? 'over' : tool);
     return;
   }
+  if (e.pointerId === held.id && !e.buttons) return finish(e);   // let go where the page could not see it
   if (e.pointerId !== held.id || tidied) return;
   const path = e.getCoalescedEvents?.() ?? [];
   const steps = path.length ? path : [e], to = spot(e);
@@ -877,6 +886,7 @@ function finish(e) {
     pinching = fingers.size > 0;
     return;
   }
+  if (panning && e.button === 1) panned = e.timeStamp;
   panning = null;
   if (!start || e.pointerId !== held.id) return;
   clearTimeout(holding);
@@ -899,6 +909,17 @@ paper.addEventListener('wheel', e => {
   else view = { ...view, x: view.x - e.deltaX * by, y: view.y - e.deltaY * by };
   look(view);
 }, { passive: false });
+
+// Safari has its own events for a pinch on a trackpad.
+let pinched;
+addEventListener('gesturestart', e => { e.preventDefault(); pinched = view.zoom; });
+addEventListener('gesturechange', e => {
+  e.preventDefault();
+  if (fingers.size || start) return;
+  write();
+  zoomAt([e.clientX, e.clientY], pinched * e.scale / view.zoom);
+  look(view);
+});
 
 /* text */
 
@@ -1014,6 +1035,7 @@ addEventListener('paste', e => {
   const file = pictureIn(e.clipboardData);
   if (label && !file) return;
   e.preventDefault();
+  if (e.timeStamp - panned < 300) return;   // on Linux the middle button pastes too
   if (file) return insert(file);
   const where = at(mouse || { clientX: innerWidth / 2, clientY: innerHeight / 2 });
   const copied = proper(e.clipboardData.getData(MINE)), text = e.clipboardData.getData('text/plain').trimEnd();
@@ -1194,7 +1216,8 @@ const WITH_CTRL = {
 };
 
 addEventListener('keydown', e => {
-  const key = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, busy = document.activeElement;
+  // On a Greek or Russian keyboard, say, go by where the key is.
+  const key = (e.key > '~' && /^Key/.test(e.code) ? e.code[3] : e.key).toLowerCase(), ctrl = e.ctrlKey || e.metaKey, busy = document.activeElement;
   if (ctrl && key === 'enter') return $('done').click();
   if (ctrl && key === 's') { e.preventDefault(); return keep(); }
   if (label || e.altKey || (busy === see && key in ARROWS)) return;
@@ -1247,7 +1270,7 @@ function toMark(shape) {
     case 'arrow': return { tool: 'pen', head: true, color, points: [at(a, b), at(c, d)] };
     case 'circle': { const [x, y] = at(a, b), r = long(c); return { tool: 'circle', color, x: x - r, y: y - r, w: 2 * r, h: 2 * r }; }
     case 'box': { const [x, y] = at(a, b); return { tool: 'box', color, x, y, w: long(c), h: long(d) }; }
-    case 'text': { const [x, y] = at(a, b); return { tool: 'text', color, x, y, text: String(c) }; }
+    case 'text': { const [x, y] = at(a, b); return { tool: 'text', color, x, y, size: SIZE / frame.scale, text: String(c) }; }
   }
   throw Error('unknown shape ' + kind);
 }
@@ -1261,11 +1284,17 @@ function beside(src) {
   return { tool: 'image', page: true, src, x: right + 60, y: top, w, h };
 }
 
-// A newer version takes the place of the last one, and of the notes made on it.
+// A newer version takes the place of the last one, and of the notes on it that Claude was sent.
+// What was there before the first version is the drawing itself, wherever it is moved.
 function replace(page) {
   const last = marks.find(m => m.page);
-  const done = m => m === last || (last && m.tool !== 'image' && middle(bounds(m))[0] > last.x - 30);
-  return [...marks.filter(m => !done(m)), page];
+  if (!last) return [...marks.map(m => ({ ...m, before: true })), page];
+  const note = m => {
+    const [x, y] = middle(bounds(m));
+    return !m.before && sent.has(m) && m.tool !== 'image'
+      && x > last.x - 30 && x < last.x + last.w + 200 && y > last.y - 200 && y < last.y + last.h + 200;
+  };
+  return [...marks.filter(m => m !== last && !note(m)), page];
 }
 
 function part(m, t) {
@@ -1335,17 +1364,21 @@ async function picture() {
 
 // Every change goes to the saved picture. Done also tells Claude to look at it.
 let unsent = true, drawn = false, done = false, sending = false, failing = 0;
+let sent = new Set();  // the marks Claude was told to look at
 
 async function send() {
   if (sending) return;
   sending = true;
   while (unsent || done) {
-    const asked = done, added = drawn;
+    const asked = done, added = drawn, now = marks, lines = JSON.stringify(now);
     unsent = drawn = done = false;
     try {
-      if (!(await fetch(asked ? 'done' : added ? 'drawn' : 'save', { method: 'POST', body: await picture() })).ok) throw 0;
-      if (asked) say('Sent to Claude');
-      else if (failing >= 20) say('');
+      const png = await picture();
+      if (!(await fetch((asked ? 'done' : added ? 'drawn' : 'save') + '?png=' + png.size, { method: 'POST', body: new Blob([png, lines.length < 15e6 ? lines : '']) })).ok) throw 0;
+      if (asked) {
+        sent = new Set(now);
+        say('Sent to Claude');
+      } else if (failing >= 20) say('');
       failing = 0;
     } catch {
       // Claude is away for a moment after Done. Keep trying, and offer a copy if it takes long.
@@ -1381,9 +1414,10 @@ function say(text, image) {
   else fade = setTimeout(() => note.className = '', 2500);
 }
 
-$('done').onclick = () => {
+$('done').onclick = e => {
   write();
-  if (!marks.length) return;
+  if (e.detail > 1) return;   // a double click is still one Done
+  if (!marks.length) return say('Draw something first');
   done = true;
   send();
 };
@@ -1460,13 +1494,25 @@ function unpack(bytes) {
 
 /* start */
 
-const alive = new EventSource('alive');  // Claude stops waiting when this breaks
-alive.onopen = send;
-alive.onmessage = e => join(JSON.parse(e.data)).catch(() => fetch('refused', { method: 'POST', body: '-' }));
+// A canvas that was closed comes back the way it was left.
+async function begin() {
+  const left = !sessionStorage.marks && await fetch('lines').then(r => r.text()).then(proper).catch(() => null);
+  if (left && !marks.length) {
+    await loadAll(left);
+    marks = left;
+    goTo(around(marks.map(bounds)));
+  }
+  const alive = new EventSource('alive');  // Claude stops waiting when this breaks
+  alive.onopen = send;
+  alive.onmessage = e => join(JSON.parse(e.data)).catch(() => fetch('refused', { method: 'POST', body: '-' }));
+}
+begin();
 
 addEventListener('resize', () => { if (later) goTo(later); render(); settle(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render(true));
 new ResizeObserver(() => document.documentElement.style.setProperty('--high', $('bar').offsetHeight + 'px')).observe($('bar'));
+if (MAC)
+  for (const b of document.querySelectorAll('[title*="Ctrl+"]')) b.title = b.title.replace('Ctrl+Y', '⇧⌘Z').replace('Ctrl+', '⌘');
 pick(tool);
 </script>
 </body>

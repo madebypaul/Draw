@@ -39,7 +39,9 @@ Shapes: `{"line": [[x, y], ...]}`, `{"curve": [[x, y], ...]}`, `{"box": [left, t
 ## When the script ends
 
 - `DONE:` in one step, run `python -I "${CLAUDE_SKILL_DIR}/draw.py" --again "<PICTURE path>"` in the background, so the canvas stays live, and Read the picture. Then build it, or change what is different if it is already built.
-- `CLOSED:` if nothing is built yet, Read the picture. White: say nothing was drawn. Otherwise ask whether to build it. If it is already built, say nothing about it.
+- `CLOSED:` if it is already built, say nothing about it. If you are building, finish without `--show`. Otherwise Read the picture. White: say nothing was drawn. If not, ask whether to build it.
+
+If they closed it by mistake, open the canvas as before with `--reopen "<PICTURE path>"` added. Their drawing is still there.
 
 ## Read the drawing
 
@@ -61,6 +63,6 @@ Then put the result on the canvas:
 python -I "${CLAUDE_SKILL_DIR}/draw.py" --show "<PICTURE path>" <file, address or image>
 ```
 
-Add `--size 390x844` for a phone screen. Read the picture once, compare it with the sketch and fix what does not match. Then show the result with one short line. The user can draw on it and press Done again: their marks are the next changes. A newer `--show` replaces the last one and the marks on it.
+Add `--size 390x844` for a phone screen. Read the picture once, compare it with the sketch and fix what does not match. Then show the result with one short line. The user can draw on it and press Done again: their marks are the next changes. A newer `--show` replaces the last one and the marks they sent with it. Open the result in its own tab, never in the canvas's.
 
 The canvas has its own Save button. Saved drawings are in `Draw` in the user's Pictures folder, and `--show` with one of them opens it again.

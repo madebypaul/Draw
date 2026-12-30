@@ -6,7 +6,7 @@ A Claude Code skill that turns your sketch into the real thing. It opens a blank
 
 ## Install
 
-Requires Python 3.
+Requires Python 3. Chrome, Edge, Chromium or Brave is needed to put the result on the canvas.
 
 ```
 claude plugin marketplace add madebypaul/draw

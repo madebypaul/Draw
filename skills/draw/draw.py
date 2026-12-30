@@ -2,8 +2,9 @@
 
 The picture is saved after every line. The script ends when the user presses
 Done, or closes the canvas. After Done the canvas stays open, and running the
-script with --again picks it back up. While it runs, --add draws on it and
---show puts a picture of a finished page, or a saved drawing, on it.
+script with --again picks it back up. --reopen brings back one that was closed.
+While the script runs, --add draws on the canvas and --show puts a picture of a
+finished page, or a saved drawing, on it.
 
 A drawing the user saves goes to the Draw folder in their Pictures. It is a normal
 picture that also carries its lines, so the canvas can open it again.
@@ -37,11 +38,11 @@ from pathlib import Path
 CANVAS = Path(__file__).with_name("canvas.html")
 PNG = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 20_000_000
-NARROWEST = 500         # pixels a browser window can be
-MAX_IDLE = 2 * 60 * 60  # seconds without a new line before giving up
-GRACE = 5               # seconds a closed canvas has to come back (a refresh)
-GRACE_AGAIN = 20        # the same, for a canvas that is being picked back up
-ANSWER = 10             # seconds the canvas has to draw what Claude adds
+NARROWEST = 500        # pixels a browser window can be
+UNOPENED = 60 * 60     # seconds a new canvas has to be opened
+GRACE = 5              # seconds a closed canvas has to come back (a refresh)
+GRACE_AGAIN = 20       # the same, for a canvas that is being picked back up
+ANSWER = 30            # seconds the canvas has to draw what Claude adds
 
 events = queue.Queue()
 saving = threading.Lock()
@@ -49,7 +50,7 @@ saving = threading.Lock()
 
 class Handler(BaseHTTPRequestHandler):
     key = picture = None      # set in main()
-    page = None               # what to send to the open page
+    pages = []                # a queue to every open page, the newest last
     drawn = False             # whether the page drew what it was sent
     answered = threading.Event()
 
@@ -60,6 +61,10 @@ class Handler(BaseHTTPRequestHandler):
             self.stay_connected()
         elif self.path == f"/{self.key}/saved":
             self.reply(200, json.dumps([path.name for path in saved()]).encode(), "application/json")
+        elif self.path == f"/{self.key}/lines":
+            with saving:
+                lines = self.picture.with_name("lines.json")
+                self.reply(200, lines.read_bytes() if lines.is_file() else b"", "application/json")
         else:
             self.reply_saved()
 
@@ -77,17 +82,23 @@ class Handler(BaseHTTPRequestHandler):
         if not action or not 0 < size <= MAX_BYTES:
             return self.reply(404)
         body = self.rfile.read(size)
+        if len(body) != size:
+            return self.reply(400)
         if action == "add":
             return self.reply(204 if self.draw(body) else 409)
         if action == "refused":
             self.reply(204)
             return self.answer(False)
-        if action == "keep":
-            return self.reply(204 if save(body, query) else 400)
-        if len(body) != size or not body.startswith(PNG):
+        size = query.partition("png=")[2]
+        size = int(size) if size.isdecimal() else len(body)
+        image, lines = body[:size], body[size:]
+        if not image.startswith(PNG):
             return self.reply(400)
+        if action == "keep":
+            return self.reply(204 if lines and save(image, lines) else 400)
         with saving:
-            keep(self.picture, body)
+            keep(self.picture, image)
+            self.picture.with_name("lines.json").write_bytes(lines)
         self.reply(204)
         if action != "save":
             self.answer(True)  # what Claude added is in this one
@@ -95,11 +106,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def draw(self, shapes):
         """Pass shapes to the page, and wait for the picture that has them in it."""
-        if not self.page:
-            return False
         self.answered.clear()
-        self.page.put(shapes)
-        return self.answered.wait(ANSWER) and Handler.drawn
+        page, give_up = None, time.monotonic() + ANSWER
+        while time.monotonic() < give_up:
+            if page not in self.pages:  # it was closed, so the one behind it gets them
+                if not self.pages:
+                    return False
+                page = self.pages[-1]
+                page.put(shapes)
+            if self.answered.wait(0.2):
+                return Handler.drawn
+        return False
 
     def answer(self, drawn):
         Handler.drawn = drawn
@@ -111,7 +128,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        page = Handler.page = queue.Queue()
+        page = queue.Queue()
+        self.pages.append(page)
         events.put("open")
         try:
             self.wfile.write(b"retry: 1000\n\n")
@@ -121,8 +139,7 @@ class Handler(BaseHTTPRequestHandler):
                 except queue.Empty:
                     self.wfile.write(b":\n\n")
         except OSError:
-            if Handler.page is page:
-                Handler.page = None
+            self.pages.remove(page)
             events.put("closed")
 
     def reply(self, status, body=b"", kind="text/html; charset=utf-8"):
@@ -170,13 +187,8 @@ def saved():
     return sorted(pictures().glob("drawing *.png"), reverse=True)
 
 
-def save(body, query):
+def save(image, lines):
     """Save a picture together with its lines, which sit in a part of the file that other apps skip."""
-    size = query.partition("png=")[2]
-    size = int(size) if size.isdecimal() else 0
-    image, lines = body[:size], body[size:]
-    if not image.startswith(PNG) or not lines:
-        return False
     part = b"drAw" + lines
     image = image[:-12] + struct.pack(">I", len(lines)) + part + struct.pack(">I", zlib.crc32(part)) + image[-12:]
     try:
@@ -188,23 +200,18 @@ def save(body, query):
 
 
 def wait(again):
-    """Return True on Done, or False if the canvas was closed or left too long."""
-    now = last = time.monotonic()
-    pages, give_up = 0, now + GRACE_AGAIN if again else None
-    while now - last < MAX_IDLE:
+    """Return True on Done, or False if the canvas was closed or never opened."""
+    pages, give_up = 0, time.monotonic() + (GRACE_AGAIN if again else UNOPENED)
+    while pages or time.monotonic() < give_up:
         try:
             action = events.get(timeout=1)
         except queue.Empty:
-            now = time.monotonic()
-            if give_up and now > give_up:
-                return False
             continue
-        now = last = time.monotonic()
         if action == "done":
             return True
         if action in ("open", "closed"):
             pages += 1 if action == "open" else -1
-            give_up = None if pages else now + GRACE
+            give_up = time.monotonic() + GRACE
     return False
 
 
@@ -224,6 +231,20 @@ def window_size(text):
     return width, height
 
 
+def refuses_frames(address):
+    """Tell whether a page says it must not be put in a frame."""
+    if not address.startswith("http"):
+        return False
+    try:
+        with urllib.request.urlopen(address, timeout=10) as answer:
+            headers = answer.headers
+    except urllib.error.HTTPError as error:
+        headers = error.headers
+    except (OSError, ValueError):
+        return False
+    return bool(headers["X-Frame-Options"]) or "frame-ancestors" in (headers["Content-Security-Policy"] or "")
+
+
 def photograph(address, size):
     """Return a picture of a page, taken by a browser nobody sees, with a profile of its own."""
     browser = find_browser()
@@ -232,7 +253,9 @@ def photograph(address, size):
     folder = Path(tempfile.mkdtemp(prefix="draw-page-"))
     (width, height), extra = size, []
     try:
-        if width < NARROWEST:  # browsers cut a page off instead of going narrower, but a frame can be any width
+        if width < NARROWEST and refuses_frames(address):
+            width = NARROWEST
+        elif width < NARROWEST:  # browsers cut a page off instead of going narrower, but a frame can be any width
             frame = folder / "frame.html"
             frame.write_text(
                 '<!DOCTYPE html><body style="margin:0"><iframe style="display:block;margin:auto;border:0;background:#fff" '
@@ -275,8 +298,9 @@ def add(picture):
 
 def send(picture, shapes):
     port, key = picture.with_name("canvas.txt").read_text().split()
+    direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # this stays on the computer
     try:
-        urllib.request.urlopen(f"http://127.0.0.1:{port}/{key}/add", json.dumps(shapes).encode()).close()
+        direct.open(f"http://127.0.0.1:{port}/{key}/add", json.dumps(shapes).encode()).close()
     except urllib.error.HTTPError:
         sys.exit("The canvas did not draw it. Check the shapes, and that the canvas is still open.")
     except OSError:
@@ -288,6 +312,7 @@ def main():
     options = argparse.ArgumentParser(description="Open a blank canvas and keep a picture of what is drawn on it.")
     options.add_argument("--no-browser", action="store_true", help="only print the address")
     options.add_argument("--again", metavar="PICTURE", type=Path, help="pick up a canvas that is still open")
+    options.add_argument("--reopen", metavar="PICTURE", type=Path, help="bring back a canvas that was closed")
     options.add_argument("--add", metavar="PICTURE", type=Path, help="draw shapes on the open canvas")
     options.add_argument("--show", metavar=("PICTURE", "PAGE"), nargs=2, help="put a page (file, address or image) on the open canvas")
     options.add_argument("--size", default="1280x800", type=window_size, help="how big the page's window is, such as 390x844 for a phone")
@@ -301,7 +326,7 @@ def main():
         picture = options.again
         port, key = picture.with_name("canvas.txt").read_text().split()
     else:
-        picture = Path(tempfile.mkdtemp(prefix="draw-")) / "drawing.png"
+        picture = options.reopen or Path(tempfile.mkdtemp(prefix="draw-")) / "drawing.png"
         port, key = 0, secrets.token_urlsafe(16)
     Handler.key, Handler.picture = key, picture
 
