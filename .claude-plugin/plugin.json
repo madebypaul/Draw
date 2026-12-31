@@ -1,6 +1,6 @@
 {
   "name": "draw",
-  "version": "2.1.6",
+  "version": "2.1.7",
   "description": "A clean, simple drawing pad built into the Claude desktop app",
   "author": { "name": "madebypaul", "url": "https://github.com/madebypaul" },
   "homepage": "https://github.com/madebypaul/draw",
