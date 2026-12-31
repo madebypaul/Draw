@@ -1,6 +1,6 @@
 ---
 name: draw
-description: A clean, simple drawing pad built into the Claude desktop app
+description: A clean, simple drawing pad built into your Claude chat
 when_to_use: The user says just "draw", or wants to sketch, draw or wireframe something themselves for Claude to see or build. Not for asking Claude to make a picture, chart or diagram.
 model: haiku
 effort: low
@@ -17,7 +17,7 @@ Call the tool named `show_widget` (for example `mcp__visualize__show_widget`, lo
 
 Then say only: "Press Send when you want me to see it." End your turn.
 
-If you have no `show_widget`, say only: "Draw opens in the Claude desktop app. Type `/draw` there to start." Never open a website, a local server, an artifact or a browser tab instead.
+If you have no `show_widget`, say the pad needs the Claude desktop app, and offer to build from a photo or screenshot of a sketch. Never open a website, a local server, an artifact or a browser tab instead.
 
 ## When the drawing arrives
 
@@ -57,7 +57,6 @@ Look at the result once, compare it with the sketch and fix what does not match.
 @media(min-width:640px){#bar{position:absolute;inset:auto 0 14px;width:max-content;max-width:calc(100% - 40px);margin:auto;border:1px solid #8884;border-radius:16px}}
 #bar button{all:unset;border:0!important;padding:0 7px!important;font-size:14px;line-height:34px;border-radius:10px}
 #bar .ti{font:19px/34px tabler-icons!important}
-#bar [aria-pressed=true]{background:#8883}
 #bar input{width:50px}
 #bar #Words{padding:0 6px!important}
 #bar #Color{all:unset;width:22px;height:22px}
@@ -72,8 +71,8 @@ save=()=>{shots[++i]=g.getImageData(0,0,1200,1200);shots.length=i+1;if(i>30)shot
 go=n=>{if(shots[i+n])i+=n;g.putImageData(shots[i],0,0)},
 wipe=()=>{g.fillStyle=paper;g.fillRect(0,0,1200,1200);save()};
 wipe();
-for(const b of bar.querySelectorAll('.ti')){b.title=b.getAttribute('id');b.onclick??=()=>{on.ariaPressed=false;on=b;b.ariaPressed=true}}
-Pen.onclick();
+for(const b of bar.querySelectorAll('.ti')){b.title=b.id;b.onclick??=()=>{on.style='';on=b;b.style='background:#8883'}}
+Pen.click();
 art.onpointerdown=art.onpointermove=e=>{
 if(!e.buttons)return;
 const k=1200/art.clientWidth,X=e.offsetX*k,Y=e.offsetY*k;
