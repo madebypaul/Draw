@@ -1,6 +1,6 @@
 ---
 name: draw
-description: A clean, simple drawing pad built into your Claude chat
+description: A clean, simple drawing pad built into the Claude desktop app
 when_to_use: The user says just "draw", or wants to sketch, draw or wireframe something themselves for Claude to see or build. Not for asking Claude to make a picture, chart or diagram.
 model: haiku
 effort: low
@@ -17,7 +17,7 @@ Call the tool named `show_widget` (for example `mcp__visualize__show_widget`, lo
 
 Then say only: "Press Send when you want me to see it." End your turn.
 
-If you have no `show_widget`, say the pad needs the Claude desktop app, and offer to build from a photo or screenshot of a sketch. Never open a website, a local server, an artifact or a browser tab instead.
+If you have no `show_widget`, say only: "Draw opens in the Claude desktop app. Type `/draw` there to start." Never open a website, a local server, an artifact or a browser tab instead.
 
 ## When the drawing arrives
 
