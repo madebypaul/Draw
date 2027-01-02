@@ -1,20 +1,28 @@
 # draw
 
-Draw is a clean, simple drawing pad built into your Claude chat. Type `/draw` to open it and sketch freely with pens, shapes and text in any color.
+Show Claude what you mean. Draw puts a clean drawing pad in your Claude chat, and lets you point at parts of an answer by number.
 
-## Features
+## Draw it
 
-- Pen, highlighter and eraser
-- Lines, arrows, boxes, circles and text
-- Any color, with adjustable thickness
-- Open, paste or drop a picture and draw on it
-- Undo, redo and an expanded view
-- Drawings can be shared with Claude
+Type `/draw`, sketch, and press **Send** to share it with Claude.
+
+- "Draw"
+- "Let me wireframe my home page"
+
+The pad has a pen, highlighter and eraser, lines, arrows, boxes, circles and text, any color and thickness, undo, redo and an expanded view.
+
+## Mark it
+
+Type `/mark` after a long answer, email or plan. Claude shows it again with a number on every part, and you say what to do:
+
+- "2 shorter, 5 cut, 7 why?"
+
+Only the parts you name change.
 
 ## Requirements
 
-Draw runs in the Claude desktop app and needs nothing else.
+Draw needs the Claude desktop app. Mark is plain text, so it needs nothing else.
 
 ## Privacy
 
-Draw has no server and collects no data.
+This plugin has no server and collects no data.

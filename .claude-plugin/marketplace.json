@@ -6,7 +6,7 @@
     {
       "name": "draw",
       "source": "./",
-      "description": "A clean, simple drawing pad built into your Claude chat"
+      "description": "Draw in your Claude chat. Sketch a screen, a logo or an idea by hand, and Claude builds from it. It can also number the parts of an answer, so you can point at exactly what to change."
     }
   ]
 }

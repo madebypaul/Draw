@@ -1,9 +1,10 @@
 {
   "name": "draw",
-  "version": "2.1.13",
-  "description": "A clean, simple drawing pad built into your Claude chat",
+  "version": "2.2.0",
+  "description": "Draw in your Claude chat. Sketch a screen, a logo or an idea by hand, and Claude builds from it. It can also number the parts of an answer, so you can point at exactly what to change.",
   "author": { "name": "madebypaul", "url": "https://github.com/madebypaul" },
   "homepage": "https://github.com/madebypaul/draw",
   "repository": "https://github.com/madebypaul/draw",
-  "license": "MIT"
+  "license": "MIT",
+  "keywords": ["draw", "sketch", "wireframe", "whiteboard", "drawing pad", "feedback"]
 }
