@@ -51,20 +51,21 @@ Look at the result once, compare it with the sketch and fix what does not match.
 
 ```html
 <style>
-#pad{position:relative;max-width:760px;margin:auto;padding:1px;overflow:hidden;border-radius:16px;background:#8888;accent-color:#c15f3c}
+#pad{position:relative;max-width:760px;margin:auto;padding:1px;overflow:clip;border-radius:16px;background:#8888;accent-color:#c15f3c}
 #art{display:block;width:100%;touch-action:none;cursor:crosshair;background:var(--surface-1);mask:radial-gradient(#0000 1px,#000 0) 0 0/24px 24px}
 #bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:1px;padding:5px;background:var(--surface-1)}
 @media(min-width:680px){#bar{position:absolute;inset:auto 0 14px;width:max-content;max-width:calc(100% - 40px);margin:auto;border:1px solid #8884;border-radius:16px}}
 #bar button{all:unset;border:0!important;padding:0 7px!important;font-size:14px;line-height:34px;border-radius:10px}
 #bar .ti{font:19px/34px tabler-icons!important}
 #bar input{width:50px}
-#bar #Words{padding:0 6px!important}
+#Words{all:unset;position:absolute;width:50%;border-bottom:2px dashed}
+#Words[hidden]{display:none}
 #bar #Color{all:unset;width:22px;height:22px}
 ::-webkit-color-swatch{border:0;border-radius:9px}
 [inert]~* :nth-last-child(n+3){display:none!important}
 #bar :focus-visible{outline:2px solid!important}
 </style>
-<div id=pad><canvas id=art width=1200 height=1200></canvas><div id=bar><input id=Color type=color value=#f04444><input id=Size type=range min=3 max=25 value=8><button id=Pen class="ti ti-pencil"><button id=Highlighter class="ti ti-highlight"><button id=Eraser class="ti ti-eraser"><button id=Line class="ti ti-line"><button id=Arrow class="ti ti-arrow-up-right"><button id=Box class="ti ti-square"><button id=Circle class="ti ti-circle"></button><input id=Words placeholder=Text><button id=Undo class="ti ti-arrow-back-up" onclick=go(-1)><button id=Redo class="ti ti-arrow-forward-up" onclick=go(1)><button id=Clear class="ti ti-trash" onclick=wipe()><button id=Expand class="ti ti-arrows-diagonal" onclick="app.requestDisplayMode({mode:(wide^=1)?'fullscreen':'inline'})"><button onclick="textContent=(art.inert^=1)?'Draw':'Done'">Done<button style=background:#c15f3c;color:#fff onclick="art.toBlob(b=>app.attachFiles([new File([b],'drawing.png',{type:'image/png'})]))">Send</div></div>
+<div id=pad><canvas id=art width=1200 height=1200></canvas><input id=Words hidden><div id=bar><input id=Color type=color value=#f04444><input id=Size type=range min=3 max=25 value=8><button id=Pen class="ti ti-pencil"><button id=Highlighter class="ti ti-highlight"><button id=Eraser class="ti ti-eraser"><button id=Line class="ti ti-line"><button id=Arrow class="ti ti-arrow-up-right"><button id=Box class="ti ti-square"><button id=Circle class="ti ti-circle"></button><button id=Type class="ti ti-typography"></button><button id=Undo class="ti ti-arrow-back-up" onclick=go(-1)><button id=Redo class="ti ti-arrow-forward-up" onclick=go(1)><button id=Clear class="ti ti-trash" onclick=wipe()><button id=Expand class="ti ti-arrows-diagonal" onclick="app.requestDisplayMode({mode:(wide^=1)?'fullscreen':'inline'})"><button onclick="textContent=(art.inert^=1)?'Draw':'Done'">Done<button style=background:#c15f3c;color:#fff onclick="art.toBlob(b=>app.attachFiles([new File([b],'drawing.png',{type:'image/png'})]))">Send</div></div>
 <script>
 var shots=[],i=-1,on=Pen,wide,down,x,y,
 g=art.getContext('2d'),paper=getComputedStyle(art).backgroundColor,
@@ -74,8 +75,16 @@ wipe=()=>{g.fillStyle=paper;g.fillRect(0,0,1200,1200);save()};
 wipe();
 for(const b of bar.querySelectorAll('.ti')){b.title=b.id;b.onclick??=()=>{on.style='';on=b;b.style='background:#8883'}}
 Pen.click();
+place=()=>{
+if(Words.hidden)return;
+Words.hidden=true;
+if(!Words.value)return;
+g.font=Size.value*5+'px system-ui';g.fillStyle=Color.value;
+g.fillText(Words.value,Math.max(0,Math.min(x,1200-g.measureText(Words.value).width)),y);Words.value='';save()};
+Words.onblur=place;
+Words.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)place()};
 art.onpointerdown=art.onpointermove=e=>{
-if(e.type=='pointerdown'?down||e.button:e.pointerId!=down)return;
+if(e.type=='pointerdown'?down||e.button||on==Type:e.pointerId!=down)return;
 const k=1200/art.clientWidth,X=e.offsetX*k,Y=e.offsetY*k;
 if(e.type=='pointerdown'){
 art.setPointerCapture(down=e.pointerId);
@@ -85,11 +94,9 @@ g.lineCap=g.lineJoin='round';
 g.lineWidth=Size.value*(on==Eraser||on==Highlighter?4:1);
 g.strokeStyle=on==Eraser?paper:Color.value+(on==Highlighter?'66':'');
 g.fillStyle=Color.value;
-g.font=Size.value*5+'px system-ui';
 g.lineTo(x,y+.1)}
 const W=X-x,H=Y-y;
 go(0);
-if(Words.value)return g.fillText(Words.value,X,Y);
 if(on.matches('#Eraser~*')){
 g.beginPath();
 if(on==Box)g.rect(x,y,W,H);
@@ -101,7 +108,14 @@ g.stroke()};
 art.onlostpointercapture=e=>{
 if(e.pointerId!=down)return;
 down=0;
-if(!Words.value&&!on.matches('#Eraser~*')){go(0);g.lineTo(x,y);g.stroke()}
-save();Words.value=''}
+if(!on.matches('#Eraser~*')){go(0);g.lineTo(x,y);g.stroke()}
+save()};
+art.onpointerup=e=>{
+if(on!=Type||e.button)return;
+place();
+const k=1200/art.clientWidth,z=Size.value*5;
+x=e.offsetX*k;y=Math.max(z,e.offsetY*k);
+Words.style=`left:${x/k}px;top:${(y-z)/k}px;font:${z/k}px/1.2 system-ui;color:${Color.value}`;
+Words.hidden=false;Words.focus()}
 </script>
 ```
