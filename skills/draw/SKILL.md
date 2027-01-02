@@ -65,13 +65,24 @@ Look at the result once, compare it with the sketch and fix what does not match.
 [inert]~* :nth-last-child(n+3){display:none!important}
 #bar :focus-visible{outline:2px solid!important}
 </style>
-<div id=pad><canvas id=art width=1200 height=1200></canvas><input id=Words hidden><div id=bar><input id=Color type=color value=#f04444><input id=Size type=range min=3 max=25 value=8><button id=Pen class="ti ti-pencil"><button id=Highlighter class="ti ti-highlight"><button id=Eraser class="ti ti-eraser"><button id=Line class="ti ti-line"><button id=Arrow class="ti ti-arrow-up-right"><button id=Box class="ti ti-square"><button id=Circle class="ti ti-circle"></button><button id=Type class="ti ti-typography"></button><button id=Undo class="ti ti-arrow-back-up" onclick=go(-1)><button id=Redo class="ti ti-arrow-forward-up" onclick=go(1)><button id=Clear class="ti ti-trash" onclick=wipe()><button id=Expand class="ti ti-arrows-diagonal" onclick="app.requestDisplayMode({mode:(wide^=1)?'fullscreen':'inline'})"><button onclick="textContent=(art.inert^=1)?'Draw':'Done'">Done<button style=background:#c15f3c;color:#fff onclick="art.toBlob(b=>app.attachFiles([new File([b],'drawing.png',{type:'image/png'})]))">Send</div></div>
+<div id=pad><canvas id=art width=1200 height=1200></canvas><input id=Words hidden><div id=bar><input id=Color type=color value=#f04444><input id=Size type=range min=3 max=25 value=8><button id=Pen class="ti ti-pencil"><button id=Highlighter class="ti ti-highlight"><button id=Eraser class="ti ti-eraser"><button id=Line class="ti ti-line"><button id=Arrow class="ti ti-arrow-up-right"><button id=Box class="ti ti-square"><button id=Circle class="ti ti-circle"></button><button id=Type class="ti ti-typography"></button><button id=Picture class="ti ti-photo" onclick=file.click()><input id=file type=file accept=image/* hidden><button id=Undo class="ti ti-arrow-back-up" onclick=go(-1)><button id=Redo class="ti ti-arrow-forward-up" onclick=go(1)><button id=Clear class="ti ti-trash" onclick=wipe()><button id=Expand class="ti ti-arrows-diagonal" onclick="app.requestDisplayMode({mode:(wide^=1)?'fullscreen':'inline'})"><button onclick="textContent=(art.inert^=1)?'Draw':'Done'">Done<button style=background:#c15f3c;color:#fff onclick="art.toBlob(b=>app.attachFiles([new File([b],'drawing.png',{type:'image/png'})]))">Send</div></div>
 <script>
 var shots=[],i=-1,on=Pen,wide,down,x,y,
 g=art.getContext('2d'),paper=getComputedStyle(art).backgroundColor,
 save=()=>{shots[++i]=g.getImageData(0,0,1200,1200);shots.length=i+1;if(i>30)shots.shift(i--)},
 go=n=>{if(shots[i+n])i+=n;g.putImageData(shots[i],0,0)},
-wipe=()=>{g.fillStyle=paper;g.fillRect(0,0,1200,1200);save()};
+wipe=()=>{g.fillStyle=paper;g.fillRect(0,0,1200,1200);save()},
+put=async f=>{
+if(!f||art.inert)return;
+Picture.className='ti ti-photo-off';
+const p=await createImageBitmap(f),k=Math.min(1200/p.width,1200/p.height),w=p.width*k,h=p.height*k;
+g.imageSmoothingQuality='high';
+g.drawImage(p,(1200-w)/2,(1200-h)/2,w,h);save();
+Picture.className='ti ti-photo'};
+file.onchange=()=>{put(file.files[0]);file.value=''};
+document.onpaste=e=>{if(e.target!=Words)put(e.clipboardData.files[0])};
+ondragover=e=>e.preventDefault();
+ondrop=e=>{e.preventDefault();put(e.dataTransfer.files[0])};
 wipe();
 for(const b of bar.querySelectorAll('.ti')){b.title=b.id;b.onclick??=()=>{on.style='';on=b;b.style='background:#8883'}}
 Pen.click();

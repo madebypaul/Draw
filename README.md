@@ -7,6 +7,7 @@ Draw is a clean, simple drawing pad built into your Claude chat. Type `/draw` to
 - Pen, highlighter and eraser
 - Lines, arrows, boxes, circles and text
 - Any color, with adjustable thickness
+- Open, paste or drop a picture and draw on it
 - Undo, redo and an expanded view
 - Drawings can be shared with Claude
 
