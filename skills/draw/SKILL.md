@@ -86,6 +86,10 @@ ondrop=e=>{e.preventDefault();put(e.dataTransfer.files[0])};
 wipe();
 for(const b of bar.querySelectorAll('.ti')){b.title=b.id;b.onclick??=()=>{on.style='';on=b;b.style='background:#8883'}}
 Pen.click();
+document.onkeydown=e=>{
+const n={z:e.shiftKey?1:-1,y:1}[e.key.toLowerCase()];
+if(Words.value||art.inert||!n||!(e.ctrlKey||e.metaKey))return;
+e.preventDefault();go(n)};
 place=()=>{
 if(Words.hidden)return;
 Words.hidden=true;
